@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solar System Simulator</title>
+<meta name="description" content="Interactive 3D model of the Solar System from the Sun to the Oort cloud: real orbits, planets, dwarf planets, moons, Halley's Comet, and the asteroid and Kuiper belts.">
+<meta name="theme-color" content="#070707">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="band">
+  <header>
+    <div>
+      <h1>Solar System Simulator</h1>
+      <p class="sub" style="margin:6px 0 0">Real 3D orbits of the planets, dwarf planets, Halley’s Comet, major moons, the asteroid belt, the Kuiper belt and the Oort cloud, positioned for the date shown. Drag to turn the view; click any planet.</p>
+    </div>
+    <div class="date" id="date">—<small id="elapsed">today</small></div>
+  </header>
+
+  <div class="main">
+    <div>
+      <div class="map" id="map">
+        <canvas id="cv"></canvas>
+        <div class="zoom">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+          <button id="zfit" aria-label="Fit all orbits">⤢</button>
+        </div>
+        <div class="hint" id="hint">Drag to rotate · Shift-drag or two fingers to pan · scroll or pinch to zoom</div>
+      </div>
+      <div class="controls">
+        <button id="play" aria-label="Pause">❚❚ Pause</button>
+        <button id="rev" aria-pressed="false">◀ Reverse</button>
+        <div class="grp"><label for="speed">Speed</label><input id="speed" type="range" min="0" max="100" step="0.5" value="68"><span class="spd" id="spdv"></span></div>
+        <button id="rt">Real time</button>
+        <button id="now">Today</button>
+        <div class="grp">Distances <span class="seg"><button id="dC" aria-pressed="true">Compressed</button><button id="dT" aria-pressed="false">True</button></span></div>
+        <div class="grp">Sizes <span class="seg"><button id="sE" aria-pressed="true">Enlarged</button><button id="sT" aria-pressed="false">True</button></span></div>
+        <button id="follow" aria-pressed="false">Follow selected</button>
+        <div class="grp">View <span class="seg"><button id="vTop">Top</button><button id="vTilt">Tilted</button><button id="vEdge">Edge-on</button></span></div>
+        <div class="grp">Show <span class="seg"><button id="tMoons" aria-pressed="true">Moons</button><button id="tBelt" aria-pressed="true">Asteroid belt</button><button id="tKuiper" aria-pressed="true">Kuiper belt</button><button id="tOort" aria-pressed="true">Oort cloud</button></span></div>
+        <button id="oortView">Zoom out to Oort cloud</button>
+        <div class="grp">Inclinations <span class="seg"><button id="iT" aria-pressed="true">True</button><button id="i5" aria-pressed="false">×5</button></span></div>
+      </div>
+    </div>
+
+    <aside>
+      <div>
+        <h2 id="pname">Earth</h2>
+        <p class="blurb" id="pblurb"></p>
+      </div>
+      <div class="globe"><canvas id="gl"></canvas></div>
+      <p class="blurb" id="rotnote" style="margin-top:-6px"></p>
+      <dl class="facts live" id="live"></dl>
+      <dl class="facts" id="facts"></dl>
+    </aside>
+  </div>
+
+  <h3>True relative sizes</h3>
+  <p class="sub">All eight planets at one scale, with the edge of the Sun on the left. The Sun is 109 Earths wide.</p>
+  <div class="strip"><canvas id="st"></canvas></div>
+
+  <h3>Side by side</h3>
+  <p class="sub">Mean values. Negative rotation means the planet spins backwards (retrograde). Click a row to select it.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Body</th><th>Diameter km</th><th>From Sun AU</th><th>Density g/cm³</th><th>Mean temp °C</th><th>Orbital speed km/s</th><th>Rotation h</th><th>Year (days)</th><th>Axial tilt °</th><th>Orbit incl. °</th><th>Moons</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+
+  <h3>Major moons</h3>
+  <p class="sub">Select a planet to see its moons on the map, or zoom in to see them all. Click a row to select a moon. Negative periods are retrograde (backwards) orbits.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>Moon</th><th style="text-align:left">Orbits</th><th>Diameter km</th><th>From planet km</th><th>Density g/cm³</th><th>Mean temp °C</th><th>Period days</th><th>Speed km/s</th></tr></thead>
+    <tbody id="tm"></tbody>
+  </table></div>
+
+  <h3>The asteroid belt is mostly empty space</h3>
+  <div class="belt">
+    <div><b>1.1–1.9 million</b><span>asteroids wider than 1 km, plus many millions of smaller ones</span></div>
+    <div><b>≈ 3%</b><span>of our Moon’s mass is all the belt holds; Ceres alone is about a third of that</span></div>
+    <div><b>≈ 1 million km</b><span>typical gap between neighbouring asteroids, about 2.5× the Earth–Moon distance</span></div>
+    <div><b>≈ 9°</b><span>average orbit tilt, so the belt is a thick doughnut, not a flat ring</span></div>
+  </div>
+  <p class="sub">The map shows 2,400 sample asteroids, so each dot stands in for roughly 500 real ones larger than 1 km. Dots are drawn at least a pixel wide just so they show up. Switch Sizes to True and they disappear: at real scale even the belt’s largest bodies are far smaller than a pixel. Spacecraft have crossed the belt more than a dozen times without having to steer around anything. The gaps at 2.5, 2.82, 2.95 and 3.27 AU are Kirkwood gaps, cleared by Jupiter’s gravity.</p>
+
+  <h3>The Kuiper belt: a cold, thick ring beyond Neptune</h3>
+  <div class="belt">
+    <div><b>30–50 AU</b><span>main belt, with a sparse scattered disc reaching past 100 AU</span></div>
+    <div><b>100,000+</b><span>objects wider than 100 km, and likely billions of smaller icy bodies</span></div>
+    <div><b>≈ 2–10%</b><span>of Earth’s mass in total, though far more than the asteroid belt</span></div>
+    <div><b>−220 to −240 °C</b><span>typical surface temperature; most objects are ice mixed with rock</span></div>
+  </div>
+  <p class="sub">The map shows 2,000 sample objects, so each dot stands for roughly 50 real ones wider than 100 km. They are grouped as they are in reality. Plutinos, Pluto among them, are locked at 39.4 AU, going round the Sun twice for every three Neptune orbits. A thin, cold classical disc sits at 42–48 AU, overlapped by a puffed-up “hot” group tilted up to 30° or more. More objects cluster at 47.7 AU, going round once for every two Neptune orbits, and a stretched-out scattered disc reaches beyond. Pluto, Haumea, Makemake and Eris all belong here. Zoom out to see the whole belt.</p>
+
+  <h3>The Oort cloud: the Solar System’s far edge</h3>
+  <div class="belt">
+    <div><b>2,000–100,000 AU</b><span>from the Sun, up to about 1.6 light-years, a third of the way to the nearest star</span></div>
+    <div><b>≈ 1 trillion</b><span>icy bodies wider than 1 km, by estimate; none has ever been seen out there directly</span></div>
+    <div><b>Millions of years</b><span>for one orbit; at 50,000 AU a single orbit takes about 11 million years</span></div>
+    <div><b>Tens of millions of km</b><span>typical gap between neighbours, so it is even emptier than the belts</span></div>
+  </div>
+  <p class="sub">The Oort cloud is inferred, not observed. We know it exists because long-period comets fall in from every direction, not just along the plane of the planets. The map shows 3,000 sample objects, so each dot stands for hundreds of millions of real ones. The inner (Hills) cloud, at 2,000–20,000 AU, is still loosely flattened toward the planets’ plane. The outer cloud is a near-perfect sphere. Press <b>Zoom out to Oort cloud</b> to see it, and try it with Distances set to True. Every planet, both belts and Pluto shrink into a speck at the centre. Voyager 1, our most distant spacecraft at about 170 AU, will need roughly 300 more years to reach even the inner edge.</p>
+</div>
+<footer class="band">Data: NASA Planetary Fact Sheet and JPL mean orbital elements (J2000). Orbits are drawn in 3D with their real inclinations and node directions relative to the ecliptic (each orbit is solid above Earth’s orbital plane and dashed below it, dots mark where it crosses, and dotted lines drop each planet to that plane); spin axes point along the IAU north-pole directions. Planet positions are accurate to about a degree over a few centuries. Dwarf planet and comet positions are worked out from their perihelion dates and are approximate. Moon periods and distances are real, but their positions along their orbits are illustrative. In Enlarged mode, moon distances are squeezed so the moons sit just outside their planet. Compressed mode squeezes distances logarithmically so the inner planets stay visible.</footer>
+<script src="app.js"></script>
+</body>
+</html>
